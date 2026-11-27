@@ -5,19 +5,26 @@ namespace MinGo.CertManager.SDK;
 public class ApiClient
 {
     private readonly HttpClient _httpClient;
-    private readonly string _apiKey;
+    private readonly string _credential;
+    private readonly ApiAuthScheme _authScheme;
 
     public ApiClient(HttpClient httpClient, string apiKey)
+        : this(httpClient, apiKey, ApiAuthScheme.ApiKey)
+    {
+    }
+
+    public ApiClient(HttpClient httpClient, string credential, ApiAuthScheme authScheme)
     {
         _httpClient = httpClient;
-        _apiKey = apiKey;
+        _credential = credential;
+        _authScheme = authScheme;
     }
 
     private void LogApiCall(string method, string url)
     {
-        // 记录API调用信息，包括apikey的前8位（用于识别但不暴露完整密钥）
-        var apiKeyPrefix = _apiKey.Length > 8 ? _apiKey.Substring(0, 8) + "..." : _apiKey;
-        Console.WriteLine($"[{DateTime.UtcNow}] API Call: {method} {url} - ApiKey: {apiKeyPrefix}");
+        // 记录API调用信息，包括凭据的前8位（用于识别但不暴露完整凭据）
+        var credentialPrefix = _credential.Length > 8 ? _credential.Substring(0, 8) + "..." : _credential;
+        Console.WriteLine($"[{DateTime.UtcNow}] API Call: {method} {url} - {_authScheme}: {credentialPrefix}");
     }
 
     public virtual async Task<T> SendAsync<T>(HttpRequestMessage request)
@@ -124,6 +131,7 @@ public class ApiClient
 
     private void AddAuthHeader(HttpRequestMessage request)
     {
-        request.Headers.Authorization = new AuthenticationHeaderValue("ApiKey", _apiKey);
+        var scheme = _authScheme == ApiAuthScheme.Bearer ? "Bearer" : "ApiKey";
+        request.Headers.Authorization = new AuthenticationHeaderValue(scheme, _credential);
     }
 }

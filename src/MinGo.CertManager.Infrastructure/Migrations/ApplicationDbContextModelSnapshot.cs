@@ -260,7 +260,6 @@ namespace MinGo.CertManager.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<string>("AccountEmail")
-                        .HasMaxLength(255)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("AcmeStatus")
@@ -561,6 +560,46 @@ namespace MinGo.CertManager.Infrastructure.Migrations
                     b.HasIndex("TargetName");
 
                     b.ToTable("OperationLogs");
+                });
+
+            modelBuilder.Entity("MinGo.CertManager.Core.Entities.PersonalAccessToken", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastUsedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("PersonalAccessTokens");
                 });
 
             modelBuilder.Entity("MinGo.CertManager.Infrastructure.Data.ApplicationUser", b =>

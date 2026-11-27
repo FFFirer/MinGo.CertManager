@@ -117,4 +117,35 @@ public class ApiClientTests
             ItExpr.IsAny<HttpRequestMessage>(),
             ItExpr.IsAny<CancellationToken>());
     }
+
+    [Fact]
+    public async Task DownloadAsync_ShouldUseBearerScheme_WhenCreatedWithBearer()
+    {
+        // Arrange
+        var bearerClient = new ApiClient(_httpClient, "mgp_test-token", ApiAuthScheme.Bearer);
+        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[] { 1, 2, 3 }) };
+
+        _mockHttpMessageHandler.Protected()
+            .Setup<Task<HttpResponseMessage>>(
+                "SendAsync",
+                ItExpr.IsAny<HttpRequestMessage>(),
+                ItExpr.IsAny<CancellationToken>())
+            .Callback<HttpRequestMessage, CancellationToken>((request, _) =>
+            {
+                Assert.Equal("Bearer", request.Headers.Authorization?.Scheme);
+                Assert.Equal("mgp_test-token", request.Headers.Authorization?.Parameter);
+            })
+            .ReturnsAsync(response);
+
+        // Act
+        var result = await bearerClient.DownloadAsync(new HttpRequestMessage(HttpMethod.Get, "/test"));
+
+        // Assert
+        Assert.NotNull(result);
+        _mockHttpMessageHandler.Protected().Verify(
+            "SendAsync",
+            Times.Once(),
+            ItExpr.IsAny<HttpRequestMessage>(),
+            ItExpr.IsAny<CancellationToken>());
+    }
 }

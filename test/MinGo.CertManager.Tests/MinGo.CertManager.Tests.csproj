@@ -22,9 +22,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\MinGo.CertManager.Core\MinGo.CertManager.Core.csproj" />
     <ProjectReference Include="..\..\src\MinGo.CertManager.Infrastructure\MinGo.CertManager.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\MinGo.CertManager.Application\MinGo.CertManager.Application.csproj" />
+    <ProjectReference Include="..\..\src\MinGo.CertManager.Web\MinGo.CertManager.Web.csproj" />
   </ItemGroup>
 
 </Project>

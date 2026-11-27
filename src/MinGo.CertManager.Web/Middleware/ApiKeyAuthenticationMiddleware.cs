@@ -4,13 +4,15 @@ using MinGo.CertManager.Core.Services;
 namespace MinGo.CertManager.Web.Middleware;
 
 /// <summary>
-/// API Key认证中间件
+/// API认证中间件
+/// 支持两种凭据：Authorization: ApiKey &lt;key&gt;（API Key）与 Authorization: Bearer &lt;pat&gt;（PAT）
 /// </summary>
 public class ApiKeyAuthenticationMiddleware
 {
     private readonly RequestDelegate _next;
     private const string AuthorizationHeaderName = "Authorization";
     private const string ApiKeyScheme = "ApiKey";
+    private const string BearerScheme = "Bearer";
     private readonly IServiceProvider _serviceProvider;
 
     /// <summary>
@@ -25,14 +27,14 @@ public class ApiKeyAuthenticationMiddleware
     }
 
     /// <summary>
-    /// 从 Authorization 头中提取 ApiKey
+    /// 从 Authorization 头中按 scheme 提取凭据
     /// </summary>
-    private static string? ExtractApiKey(string? authorizationHeader)
+    private static string? ExtractCredential(string? authorizationHeader, string scheme)
     {
         if (string.IsNullOrEmpty(authorizationHeader))
             return null;
 
-        const string prefix = ApiKeyScheme + " ";
+        var prefix = scheme + " ";
         if (!authorizationHeader.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
             return null;
 
@@ -52,26 +54,40 @@ public class ApiKeyAuthenticationMiddleware
         {
             try
             {
-                // 1. 从 Authorization 头提取 API Key
+                // 1. 从 Authorization 头提取凭据（两种 scheme 严格隔离，互不混认）
                 var authHeader = context.Request.Headers[AuthorizationHeaderName].FirstOrDefault();
-                var apiKey = ExtractApiKey(authHeader);
+                var pat = ExtractCredential(authHeader, BearerScheme);
 
-                if (string.IsNullOrEmpty(apiKey))
-                {
-                    await ReturnErrorAsync(context, "AUTH_MISSING_API_KEY", "缺少API Key，请使用 Authorization: ApiKey <key> 格式");
-                    return;
-                }
-
-                // 2. 获取API Key服务
                 using var scope = _serviceProvider.CreateScope();
-                var apiKeyService = scope.ServiceProvider.GetRequiredService<IApiKeyService>();
 
-                // 3. 验证API Key（仅校验 Key 是否存在且有效，Secret 留作后续 HMAC 签名阶段）
-                var isValid = await apiKeyService.ValidateApiKeyAsync(apiKey);
-                if (!isValid)
+                if (!string.IsNullOrEmpty(pat))
                 {
-                    await ReturnErrorAsync(context, "AUTH_INVALID_API_KEY", "无效的API Key");
-                    return;
+                    // 2a. Bearer → 仅校验 PAT
+                    var patService = scope.ServiceProvider.GetRequiredService<IPatService>();
+                    var isPatValid = await patService.ValidatePatAsync(pat);
+                    if (!isPatValid)
+                    {
+                        await ReturnErrorAsync(context, "AUTH_INVALID_PAT", "无效的访问令牌（PAT）");
+                        return;
+                    }
+                }
+                else
+                {
+                    // 2b. ApiKey → 仅校验 API Key（既有路径）
+                    var apiKey = ExtractCredential(authHeader, ApiKeyScheme);
+                    if (string.IsNullOrEmpty(apiKey))
+                    {
+                        await ReturnErrorAsync(context, "AUTH_MISSING_API_KEY", "缺少认证凭据，请使用 Authorization: ApiKey <key> 或 Authorization: Bearer <pat> 格式");
+                        return;
+                    }
+
+                    var apiKeyService = scope.ServiceProvider.GetRequiredService<IApiKeyService>();
+                    var isValid = await apiKeyService.ValidateApiKeyAsync(apiKey);
+                    if (!isValid)
+                    {
+                        await ReturnErrorAsync(context, "AUTH_INVALID_API_KEY", "无效的API Key");
+                        return;
+                    }
                 }
 
                 // TODO: 实现以下功能

@@ -66,6 +66,7 @@ builder.Services.ConfigureExternalCookie(options =>
 builder.Services.AddScoped<ICertificateRepository, CertificateRepository>();
 builder.Services.AddScoped<IDnsProviderRepository, DnsProviderRepository>();
 builder.Services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+builder.Services.AddScoped<IPatRepository, PatRepository>();
 builder.Services.AddScoped<IDomainRepository, DomainRepository>();
 builder.Services.AddScoped<IOperationLogRepository, OperationLogRepository>();
 builder.Services.AddScoped<ICertificateService, CertificateService>();
@@ -75,6 +76,7 @@ builder.Services.AddScoped<IDomainProviderClient, AliyunDomainProviderClient>();
 builder.Services.AddScoped<IOperationLogService, OperationLogService>();
 builder.Services.AddScoped<IDomainSyncService, DomainSyncService>();
 builder.Services.AddScoped<IApiKeyService, ApiKeyService>();
+builder.Services.AddScoped<IPatService, PatService>();
 builder.Services.AddSingleton<IDnsProviderCatalog, DnsProviderCatalog>();
 builder.Services.AddScoped<IDnsProviderConsoleService, DnsProviderConsoleService>();
 builder.Services.AddScoped<IDnsRecordAdminService, DnsRecordAdminService>();

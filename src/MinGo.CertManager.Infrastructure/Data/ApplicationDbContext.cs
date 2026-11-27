@@ -15,6 +15,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<DnsProvider> DnsProviders { get; set; } = null!;
     public DbSet<AcmeAccount> AcmeAccounts { get; set; } = null!;
     public DbSet<ApiKey> ApiKeys { get; set; } = null!;
+    public DbSet<PersonalAccessToken> PersonalAccessTokens { get; set; } = null!;
     public DbSet<DomainZone> DomainZones { get; set; } = null!;
     public DbSet<Domain> Domains { get; set; } = null!;
     public DbSet<DomainRecord> DomainRecords { get; set; } = null!;
@@ -63,6 +64,15 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(e => e.RateLimitQpm).HasDefaultValue(1000);
             entity.Property(e => e.Description).HasMaxLength(255);
             entity.HasIndex(e => e.ApiKeyHash).IsUnique();
+        });
+
+        modelBuilder.Entity<PersonalAccessToken>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
+            entity.Property(e => e.Description).HasMaxLength(255);
+            entity.Property(e => e.Status).HasDefaultValue(1);
+            entity.HasIndex(e => e.TokenHash).IsUnique();
         });
 
         modelBuilder.Entity<DomainZone>(entity =>
